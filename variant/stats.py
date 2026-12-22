@@ -13,8 +13,8 @@ proportions, and CUPED variance reduction.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
 _SQRT2 = math.sqrt(2.0)
 
@@ -214,10 +214,10 @@ def cuped_adjust(control_y: Sequence[float], control_x: Sequence[float],
     var_x = _variance(all_x)
     if var_x == 0.0:
         raise ValueError("covariate X has zero variance; CUPED is a no-op")
-    cov = sum((x - mean_x) * (y - mean_y) for x, y in zip(all_x, all_y)) / len(all_x)
+    cov = sum((x - mean_x) * (y - mean_y) for x, y in zip(all_x, all_y, strict=False)) / len(all_x)
     theta = cov / var_x
-    adj_c = [y - theta * (x - mean_x) for y, x in zip(control_y, control_x)]
-    adj_t = [y - theta * (x - mean_x) for y, x in zip(treat_y, treat_x)]
+    adj_c = [y - theta * (x - mean_x) for y, x in zip(control_y, control_x, strict=False)]
+    adj_t = [y - theta * (x - mean_x) for y, x in zip(treat_y, treat_x, strict=False)]
     var_y = _variance(all_y)
     var_adj = _variance(adj_c + adj_t)
     corr = cov / math.sqrt(var_x * var_y) if var_y > 0 else 0.0

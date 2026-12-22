@@ -1,12 +1,27 @@
 import random
 import unittest
 
-from variant import (Experiment, Flag, FlagRegistry, Guardrail, Layer,
-                     Rule, achieved_power, alpha_spent_obf,
-                     assign_variant, bucket, cuped_adjust, evaluate,
-                     in_rollout, normal_cdf, normal_pdf, normal_ppf,
-                     required_sample_size, sequential_boundary,
-                     two_proportion_ztest)
+from variant import (
+    Experiment,
+    Flag,
+    FlagRegistry,
+    Guardrail,
+    Layer,
+    Rule,
+    achieved_power,
+    alpha_spent_obf,
+    assign_variant,
+    bucket,
+    cuped_adjust,
+    evaluate,
+    in_rollout,
+    normal_cdf,
+    normal_pdf,
+    normal_ppf,
+    required_sample_size,
+    sequential_boundary,
+    two_proportion_ztest,
+)
 from variant.experiment import ExperimentStatus
 
 UNITS = [f"user-{i}" for i in range(20_000)]
@@ -241,7 +256,7 @@ class TestExperiment(unittest.TestCase):
     def test_assignment_sticky_and_split(self):
         exp = self.make()
         arms = [exp.assign(u) for u in UNITS[:10000]]
-        self.assertTrue(all(exp.assign(u) == a for u, a in zip(UNITS[:100], arms)))
+        self.assertTrue(all(exp.assign(u) == a for u, a in zip(UNITS[:100], arms, strict=False)))
         frac_t = arms.count("treatment") / len(arms)
         self.assertAlmostEqual(frac_t, 0.5, delta=0.02)
 

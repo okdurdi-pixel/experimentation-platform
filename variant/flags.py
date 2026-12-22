@@ -19,7 +19,7 @@ that?" is the first question in every flag incident.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 from .bucketing import BUCKETS, bucket, in_rollout
 
@@ -82,7 +82,7 @@ class Layer:
         self._next += width
         return span
 
-    def span(self, flag_key: str) -> Optional[tuple[int, int]]:
+    def span(self, flag_key: str) -> tuple[int, int] | None:
         return self._allocations.get(flag_key)
 
     @property
@@ -107,7 +107,7 @@ class Flag:
     rules: list[Rule] = field(default_factory=list)
     allowlist: set[str] = field(default_factory=set)
     denylist: set[str] = field(default_factory=set)
-    layer: Optional[Layer] = None
+    layer: Layer | None = None
     layer_pct: float = 0.0       # slice size when in a layer
     version: int = 1
     description: str = ""
@@ -130,7 +130,7 @@ class Evaluation:
     bucket: int
 
 
-def evaluate(flag: Flag, unit_id: str, context: Optional[Context] = None) -> Evaluation:
+def evaluate(flag: Flag, unit_id: str, context: Context | None = None) -> Evaluation:
     ctx = context or {}
     b = bucket(f"flag:{flag.key}", unit_id, flag.version)
     if not flag.enabled:
@@ -173,11 +173,11 @@ class FlagRegistry:
             raise KeyError(f"unknown flag {key!r}") from None
 
     def evaluate(self, key: str, unit_id: str,
-                 context: Optional[Context] = None) -> Evaluation:
+                 context: Context | None = None) -> Evaluation:
         return evaluate(self.get(key), unit_id, context)
 
     def evaluate_all(self, unit_id: str,
-                     context: Optional[Context] = None) -> dict[str, Evaluation]:
+                     context: Context | None = None) -> dict[str, Evaluation]:
         return {k: evaluate(f, unit_id, context) for k, f in self._flags.items()}
 
     def set_rollout(self, key: str, pct: float) -> None:

@@ -20,7 +20,7 @@ never accidentally.
 from __future__ import annotations
 
 import hashlib
-from typing import Sequence
+from collections.abc import Sequence
 
 BUCKETS = 10_000  # basis points: 0.01% rollout granularity
 
@@ -29,7 +29,7 @@ def bucket(namespace: str, unit_id: str, version: int = 1) -> int:
     """Deterministic bucket in [0, BUCKETS) for a unit in a namespace."""
     if not namespace or not str(unit_id):
         raise ValueError("namespace and unit_id are required")
-    key = f"{namespace}:v{version}:{unit_id}".encode("utf-8")
+    key = f"{namespace}:v{version}:{unit_id}".encode()
     digest = hashlib.sha256(key).digest()
     # First 8 bytes as an integer: uniform over 2^64, modulo bias at
     # 10000 buckets is below 1e-15 and irrelevant; documented anyway.

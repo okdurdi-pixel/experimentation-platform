@@ -6,16 +6,22 @@ implemented from scratch (normal CDF, two-proportion z-test,
 sequential-testing guard, power/sample-size, CUPED, guardrails).
 Standard library only.
 """
-from .bucketing import bucket, assign_variant, in_rollout
-from .flags import (Flag, Rule, Layer, Evaluation, evaluate,
-                    FlagRegistry, Context)
-from .stats import (normal_cdf, normal_pdf, normal_ppf,
-                    two_proportion_ztest, ZTestResult,
-                    sequential_boundary, alpha_spent_obf,
-                    required_sample_size, achieved_power,
-                    cuped_adjust, CupedResult)
-from .experiment import (Experiment, ArmStats, Guardrail,
-                         ExperimentVerdict)
+from .bucketing import assign_variant, bucket, in_rollout
+from .experiment import ArmStats, Experiment, ExperimentVerdict, Guardrail
+from .flags import Context, Evaluation, Flag, FlagRegistry, Layer, Rule, evaluate
+from .stats import (
+                    CupedResult,
+                    ZTestResult,
+                    achieved_power,
+                    alpha_spent_obf,
+                    cuped_adjust,
+                    normal_cdf,
+                    normal_pdf,
+                    normal_ppf,
+                    required_sample_size,
+                    sequential_boundary,
+                    two_proportion_ztest,
+)
 
 __version__ = "0.1.0"
 __all__ = ["bucket", "assign_variant", "in_rollout", "Flag", "Rule",

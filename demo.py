@@ -3,9 +3,19 @@ guard, CUPED, and guardrail auto-stop. Run: python3 demo.py
 (deterministic; seeded synthetic data)"""
 import random
 
-from variant import (Experiment, Flag, FlagRegistry, Guardrail, Layer, Rule,
-                     achieved_power, cuped_adjust, required_sample_size,
-                     sequential_boundary, two_proportion_ztest)
+from variant import (
+    Experiment,
+    Flag,
+    FlagRegistry,
+    Guardrail,
+    Layer,
+    Rule,
+    achieved_power,
+    cuped_adjust,
+    required_sample_size,
+    sequential_boundary,
+    two_proportion_ztest,
+)
 
 
 def main() -> None:

@@ -14,12 +14,15 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass, field
-from typing import Optional
 
 from .bucketing import assign_variant
 from .flags import Layer
-from .stats import (ZTestResult, required_sample_size,
-                    sequential_boundary, two_proportion_ztest)
+from .stats import (
+    ZTestResult,
+    required_sample_size,
+    sequential_boundary,
+    two_proportion_ztest,
+)
 
 
 class ExperimentStatus(enum.Enum):
@@ -36,7 +39,7 @@ class ArmStats:
     guardrail_events: dict[str, int] = field(default_factory=dict)
 
     def record(self, converted: bool,
-               guardrails: Optional[dict[str, bool]] = None) -> None:
+               guardrails: dict[str, bool] | None = None) -> None:
         self.n += 1
         self.conversions += 1 if converted else 0
         for name, hit in (guardrails or {}).items():
@@ -61,7 +64,7 @@ class Guardrail:
 @dataclass
 class ExperimentVerdict:
     status: ExperimentStatus
-    primary: Optional[ZTestResult]
+    primary: ZTestResult | None
     info_fraction: float
     boundary_z: float
     significant_now: bool
@@ -78,7 +81,7 @@ class Experiment:
     mde_relative: float = 0.05
     alpha: float = 0.05
     power: float = 0.8
-    layer: Optional[Layer] = None
+    layer: Layer | None = None
     layer_pct: float = 0.0
     guardrails: list[Guardrail] = field(default_factory=list)
     status: ExperimentStatus = ExperimentStatus.DRAFT
@@ -104,7 +107,7 @@ class Experiment:
             raise RuntimeError(f"cannot start from {self.status.value}")
         self.status = ExperimentStatus.RUNNING
 
-    def assign(self, unit_id: str) -> Optional[str]:
+    def assign(self, unit_id: str) -> str | None:
         """Variant for a unit, or None if outside the layer slice."""
         if self.layer is not None and not self.layer.contains(
                 f"exp:{self.key}", unit_id):
@@ -112,7 +115,7 @@ class Experiment:
         return assign_variant(f"exp:{self.key}", unit_id, self.variants)
 
     def record(self, unit_id: str, converted: bool,
-               guardrails: Optional[dict[str, bool]] = None) -> Optional[str]:
+               guardrails: dict[str, bool] | None = None) -> str | None:
         if self.status is not ExperimentStatus.RUNNING:
             raise RuntimeError(f"experiment is {self.status.value}, not running")
         arm = self.assign(unit_id)
