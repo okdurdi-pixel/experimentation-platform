@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Variant — feature flags and experimentation demo</title>
+<style>
+  :root{
+    --bg:#fafafa; --surface:#ffffff; --ink:#18181b; --muted:#52525b;
+    --faint:#a1a1aa; --border:#e4e4e7; --accent:#9a3412; --accent-ink:#ffffff;
+    --warn:#b45309; --bad:#b91c1c; --ok:#15803d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);
+       color:var(--ink);font-size:14px;line-height:1.5}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+  header{display:flex;align-items:center;gap:16px;padding:16px 24px;
+         background:var(--surface);border-bottom:1px solid var(--border)}
+  header h1{font-size:18px;font-weight:650;letter-spacing:-.01em}
+  header .sub{color:var(--muted);font-size:13px}
+  header .tag{margin-left:auto;font-size:12px;color:var(--muted);
+              border:1px solid var(--border);border-radius:4px;padding:4px 8px}
+  .layout{display:grid;grid-template-columns:200px 1fr 300px;min-height:calc(100vh - 65px)}
+  nav{border-right:1px solid var(--border);background:var(--surface);padding:16px 8px}
+  nav button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+    background:none;border:1px solid transparent;border-radius:6px;padding:8px;
+    font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+  nav button:hover{color:var(--ink)}
+  nav button.active{color:var(--ink);border-color:var(--border);background:var(--bg);font-weight:600}
+  main{padding:24px;max-width:880px}
+  aside{border-left:1px solid var(--border);background:var(--surface);padding:24px 16px}
+  aside h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin-bottom:8px}
+  aside p,aside li{font-size:13px;color:var(--muted)}
+  aside ul{padding-left:16px;margin:8px 0}
+  .panel{display:none}
+  .panel.active{display:block}
+  h2{font-size:20px;font-weight:650;letter-spacing:-.01em;margin-bottom:8px}
+  .lede{color:var(--muted);margin-bottom:24px;max-width:640px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:8px;
+        padding:16px;margin-bottom:16px}
+  label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:16px 0 4px}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  select,input[type=number],input[type=text]{font:inherit;font-size:13px;padding:6px 8px;width:100%;
+    border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;
+     color:var(--faint);font-weight:600;padding:8px;border-bottom:1px solid var(--border)}
+  td{padding:8px;border-bottom:1px solid var(--border);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .num{font-family:"IBM Plex Mono",monospace;font-size:13px}
+  .pill{display:inline-block;font-size:11px;font-weight:600;border:1px solid var(--border);
+        border-radius:999px;padding:1px 8px;color:var(--muted)}
+  .pill.ok{color:var(--ok);border-color:#bbf7d0}
+  .pill.bad{color:var(--bad);border-color:#fecaca}
+  .pill.warn{color:var(--warn);border-color:#fde68a}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  .stat{font-size:24px;font-weight:650;font-family:"IBM Plex Mono",monospace}
+  .stat-label{font-size:12px;color:var(--muted)}
+  .note{font-size:12px;color:var(--faint);margin-top:8px}
+  @media(max-width:960px){.layout{grid-template-columns:1fr}nav{display:flex;overflow-x:auto}
+    aside{border-left:none;border-top:1px solid var(--border)}}
+</style>
+</head>
+<body>
+<header>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#9a3412" stroke-width="1.8">
+    <path d="M5 21V4"/><path d="M5 4h13l-3 4 3 4H5"/></svg>
+  <div><h1>Variant</h1><div class="sub">Feature flags + A/B experimentation — interactive demo</div></div>
+  <span class="tag mono">stdlib Python core · statistics computed live in JS</span>
+</header>
+<div class="layout">
+  <nav id="nav">
+    <button data-panel="rollout" class="active">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 18c4-1 5-12 8-12s4 11 8 12"/><path d="M4 21h16"/></svg>
+      Rollout + bucketing</button>
+    <button data-panel="flags">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 21V4"/><path d="M5 4h13l-3 4 3 4H5"/></svg>
+      Flag evaluation</button>
+    <button data-panel="stats">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V12M9 20V6M14 20v-9M19 20V4"/></svg>
+      Experiment stats</button>
+    <button data-panel="power">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      Power + peeking</button>
+  </nav>
+
+  <main>
+    <section class="panel active" id="panel-rollout">
+      <h2>Consistent-hash bucketing and gradual rollout</h2>
+      <p class="lede">Each unit hashes into a bucket in [0, 10000). A unit is in a
+        p% rollout when its bucket is below p×100, so raising the ramp only ever
+        adds units — nobody already in falls out. This page uses FNV-1a for the
+        browser; the Python core uses SHA-256 with the same semantics.</p>
+      <div class="card">
+        <label for="pct">Rollout: <span class="num" id="pctVal"></span></label>
+        <input type="range" id="pct" min="0" max="100" step="1" value="25">
+        <div class="row" style="margin:16px 0">
+          <div><div class="stat" id="inCount">–</div>
+            <div class="stat-label">of 10,000 units in the rollout</div></div>
+          <div><div class="stat" id="evicted">0</div>
+            <div class="stat-label">units evicted vs the previous ramp step (must stay 0 when raising)</div></div>
+        </div>
+        <svg id="hist" width="100%" height="180" viewBox="0 0 760 180" role="img"
+             aria-label="Bucket histogram with rollout cutoff"></svg>
+        <p class="note">Histogram of 10,000 unit buckets (20 bins). Filled portion is inside the rollout.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-flags">
+      <h2>Flag evaluation with targeting rules</h2>
+      <p class="lede">Flag <span class="mono">new_checkout</span>: rules serve
+        <span class="mono">true</span> to units in IN or on the enterprise plan;
+        everyone else falls through to a 25% rollout. Every evaluation returns its reason.</p>
+      <div class="card">
+        <div class="row3">
+          <div><label for="unit">Unit id</label><input type="text" id="unit" value="user-42"></div>
+          <div><label for="country">Country</label>
+            <select id="country"><option>IN</option><option selected>US</option><option>DE</option></select></div>
+          <div><label for="plan">Plan</label>
+            <select id="plan"><option selected>free</option><option>pro</option><option>enterprise</option></select></div>
+        </div>
+        <table style="margin-top:16px">
+          <thead><tr><th>Step</th><th>Check</th><th>Outcome</th></tr></thead>
+          <tbody id="evalRows"></tbody>
+        </table>
+        <p style="margin-top:16px">Value: <span class="stat" id="evalValue" style="font-size:18px">–</span>
+          <span class="pill" id="evalReason">–</span>
+          <span class="note mono" id="evalBucket"></span></p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-stats">
+      <h2>Two-proportion z-test</h2>
+      <p class="lede">Pooled standard error for the test statistic, unpooled for the
+        confidence interval — the standard pairing, implemented from scratch in the
+        Python core (normal CDF via erf, inverse CDF via Acklam + Halley refinement).</p>
+      <div class="card">
+        <div class="row">
+          <div><label for="cConv">Control conversions</label><input type="number" id="cConv" value="1024"></div>
+          <div><label for="cN">Control n</label><input type="number" id="cN" value="10000"></div>
+          <div><label for="tConv">Treatment conversions</label><input type="number" id="tConv" value="1150"></div>
+          <div><label for="tN">Treatment n</label><input type="number" id="tN" value="10000"></div>
+        </div>
+        <table style="margin-top:16px"><tbody id="zRows"></tbody></table>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-power">
+      <h2>Power, sample size, and the peeking guard</h2>
+      <p class="lede">Plan the sample size before starting; if you look early, the
+        O'Brien-Fleming boundary — not 1.96 — decides significance, so repeated
+        peeking does not inflate false positives.</p>
+      <div class="card">
+        <div class="row3">
+          <div><label for="baseline">Baseline rate %</label><input type="number" id="baseline" value="10" step="0.5"></div>
+          <div><label for="mde">MDE (relative %)</label><input type="number" id="mde" value="5" step="0.5"></div>
+          <div><label for="powerIn">Power</label>
+            <select id="powerIn"><option value="0.8" selected>0.80</option><option value="0.9">0.90</option></select></div>
+        </div>
+        <div class="row" style="margin:16px 0">
+          <div><div class="stat" id="nPerArm">–</div><div class="stat-label">required n per arm (alpha 0.05, two-sided)</div></div>
+          <div><div class="stat" id="runtime">–</div><div class="stat-label">days at 5,000 units/day split evenly</div></div>
+        </div>
+        <table>
+          <thead><tr><th>Information fraction</th><th>Alpha spent (OBF)</th><th>Required |z|</th></tr></thead>
+          <tbody id="boundaryRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <aside>
+    <h3>Inspector</h3>
+    <p id="inspector">Select a panel. Numbers here are computed in your browser with
+      the same formulas as the Python core.</p>
+    <h3 style="margin-top:24px">Invariants</h3>
+    <ul>
+      <li>Sticky: same unit, same bucket, any machine</li>
+      <li>Monotonic: raising a rollout never evicts</li>
+      <li>Layers: never in two experiments on one surface</li>
+      <li>Early looks need extreme evidence (OBF)</li>
+      <li>Guardrail breach auto-stops, whatever the primary says</li>
+    </ul>
+    <h3 style="margin-top:24px">Run the core</h3>
+    <p class="mono" style="font-size:12px">python3 demo.py<br>python3 -m unittest discover -s tests</p>
+  </aside>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const INSPECTOR = {
+  rollout: "Bucket = hash(namespace:version:unit) mod 10000. Python's built-in hash() is salted per process and must never be used for assignment; the core uses SHA-256, this page FNV-1a.",
+  flags: "Evaluation order: kill switch, deny/allow lists, targeting rules, layer gate, percentage rollout, default. The reason is returned with every evaluation for incident debugging.",
+  stats: "The z-test pools variance under the null; the CI does not. Mixing them up is a common implementation bug — the core documents and tests both.",
+  power: "Sample size uses the normal approximation for two proportions. The sequential boundary comes from the Lan-DeMets O'Brien-Fleming spending function."
+};
+document.querySelectorAll("#nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".panel").forEach(p =>
+      p.classList.toggle("active", p.id === "panel-" + btn.dataset.panel));
+    $("inspector").textContent = INSPECTOR[btn.dataset.panel];
+  });
+});
+
+/* FNV-1a bucketing (browser stand-in for the core's SHA-256) */
+function bucket(namespace, unit){
+  let h = 0x811c9dc5;
+  const s = namespace + ":v1:" + unit;
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0) % 10000;
+}
+const UNITS = Array.from({length:10000}, (_, i) => "user-" + i);
+const BUCKETS = UNITS.map(u => bucket("flag:new_checkout", u));
+
+let prevIn = null, prevPct = null;
+function renderRollout(){
+  const pct = +$("pct").value;
+  $("pctVal").textContent = pct + "%";
+  const cutoff = pct * 100;
+  const inNow = new Set();
+  BUCKETS.forEach((b, i) => { if(b < cutoff) inNow.add(i); });
+  $("inCount").textContent = inNow.size.toLocaleString();
+  let evicted = 0;
+  if(prevIn && pct >= prevPct) for(const i of prevIn) if(!inNow.has(i)) evicted++;
+  $("evicted").textContent = evicted;
+  prevIn = inNow; prevPct = pct;
+  const bins = new Array(20).fill(0);
+  BUCKETS.forEach(b => bins[Math.min(19, Math.floor(b/500))]++);
+  const maxBin = Math.max(...bins), bw = 680/20;
+  let svg = `<line x1="40" y1="148" x2="720" y2="148" stroke="#d4d4d8"/>`;
+  bins.forEach((c, i) => {
+    const h = (c/maxBin)*120, x = 40 + i*bw;
+    const fracIn = Math.max(0, Math.min(1, (cutoff - i*500)/500));
+    svg += `<rect x="${x+2}" y="${148-h}" width="${bw-4}" height="${h}" fill="#e4e4e7"/>
+            <rect x="${x+2}" y="${148-h}" width="${(bw-4)*fracIn}" height="${h}" fill="#9a3412"/>`;
+  });
+  const cx = 40 + (cutoff/10000)*680;
+  svg += `<line x1="${cx}" y1="16" x2="${cx}" y2="148" stroke="#18181b" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="${cx}" y="12" text-anchor="middle" font-size="11" font-weight="600" fill="#18181b">cutoff ${cutoff}</text>`;
+  $("hist").innerHTML = svg;
+}
+$("pct").addEventListener("input", renderRollout);
+renderRollout();
+
+/* Flag evaluation */
+function renderFlag(){
+  const unit = $("unit").value || "user-42";
+  const ctx = {country: $("country").value, plan: $("plan").value};
+  const b = bucket("flag:new_checkout", unit);
+  const steps = [];
+  let value, reason;
+  steps.push(["1", "Kill switch", "enabled — continue"]);
+  steps.push(["2", "Allow/deny lists", "not listed — continue"]);
+  if(ctx.country === "IN"){ value = true; reason = "rule";
+    steps.push(["3", "Rule: country eq IN", "match — serve true"]); }
+  else if(ctx.plan === "enterprise"){ value = true; reason = "rule";
+    steps.push(["3", "Rule: country eq IN", "no match"]);
+    steps.push(["3", "Rule: plan eq enterprise", "match — serve true"]); }
+  else {
+    steps.push(["3", "Targeting rules", "no match — fall through"]);
+    const inRollout = b < 2500;
+    value = inRollout; reason = inRollout ? "rollout" : "default";
+    steps.push(["4", "25% rollout (bucket " + b + " < 2500?)",
+                inRollout ? "inside — serve true" : "outside — serve default false"]);
+  }
+  $("evalRows").innerHTML = steps.map(s =>
+    `<tr><td class="num">${s[0]}</td><td>${s[1]}</td><td>${s[2]}</td></tr>`).join("");
+  $("evalValue").textContent = String(value);
+  $("evalReason").textContent = reason;
+  $("evalReason").className = "pill " + (value ? "ok" : "warn");
+  $("evalBucket").textContent = "bucket=" + b;
+}
+["unit","country","plan"].forEach(id => $(id).addEventListener("input", renderFlag));
+renderFlag();
+
+/* Normal CDF / inverse (Acklam) — same approach as the Python core */
+function normalCdf(x){
+  const t = 1/(1 + 0.2316419*Math.abs(x));
+  const d = 0.3989422804014327*Math.exp(-x*x/2);
+  const p = d*t*(0.319381530 + t*(-0.356563782 + t*(1.781477937 + t*(-1.821255978 + t*1.330274429))));
+  return x >= 0 ? 1-p : p;
+}
+function normalPpf(p){
+  const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285984469534e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  const pl=0.02425, ph=1-pl;
+  if(p<pl){ const q=Math.sqrt(-2*Math.log(p));
+    return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if(p>ph){ const q=Math.sqrt(-2*Math.log(1-p));
+    return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  const q=p-0.5, r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+function renderZ(){
+  const cc=+$("cConv").value, cn=+$("cN").value, tc=+$("tConv").value, tn=+$("tN").value;
+  if(!(cn>0 && tn>0 && cc>=0 && cc<=cn && tc>=0 && tc<=tn)){
+    $("zRows").innerHTML = '<tr><td>Enter valid counts (0 ≤ conversions ≤ n).</td></tr>'; return;
+  }
+  const pc=cc/cn, pt=tc/tn, pooled=(cc+tc)/(cn+tn);
+  const seP=Math.sqrt(pooled*(1-pooled)*(1/cn+1/tn));
+  const diff=pt-pc, z=seP===0?0:diff/seP;
+  const p=2*(1-normalCdf(Math.abs(z)));
+  const seU=Math.sqrt(pc*(1-pc)/cn + pt*(1-pt)/tn);
+  const crit=normalPpf(0.975);
+  const rows=[
+    ["Control rate", (pc*100).toFixed(3)+"%"],
+    ["Treatment rate", (pt*100).toFixed(3)+"%"],
+    ["Absolute lift", (diff>=0?"+":"")+(diff*100).toFixed(3)+" pp"],
+    ["Relative lift", pc>0 ? (diff/pc>=0?"+":"")+(diff/pc*100).toFixed(2)+"%" : "n/a"],
+    ["z statistic", z.toFixed(3)],
+    ["p-value (two-sided)", p<0.001 ? p.toExponential(2) : p.toFixed(4)],
+    ["95% CI on lift", "["+((diff-crit*seU)*100).toFixed(3)+", "+((diff+crit*seU)*100).toFixed(3)+"] pp"],
+    ["Significant at alpha=0.05", p<0.05 ? "yes" : "no"]
+  ];
+  $("zRows").innerHTML = rows.map(r =>
+    `<tr><td style="color:var(--muted)">${r[0]}</td><td class="num">${r[1]}</td></tr>`).join("");
+}
+["cConv","cN","tConv","tN"].forEach(id => $(id).addEventListener("input", renderZ));
+renderZ();
+
+/* Power + sequential boundary */
+function renderPower(){
+  const p1=+$("baseline").value/100, mde=+$("mde").value/100, power=+$("powerIn").value;
+  const p2=p1*(1+mde);
+  if(!(p1>0 && p1<1 && mde>0 && p2<1)){
+    $("nPerArm").textContent="–"; $("runtime").textContent="–";
+  } else {
+    const pBar=(p1+p2)/2, za=normalPpf(0.975), zb=normalPpf(power);
+    const n=Math.ceil(Math.pow(
+      za*Math.sqrt(2*pBar*(1-pBar)) + zb*Math.sqrt(p1*(1-p1)+p2*(1-p2)), 2)
+      / Math.pow(p2-p1, 2));
+    $("nPerArm").textContent = n.toLocaleString();
+    $("runtime").textContent = (2*n/5000).toFixed(1);
+  }
+  const alpha=0.05;
+  $("boundaryRows").innerHTML = [0.1,0.25,0.5,0.75,1].map(f => {
+    const spent = 4*(1-normalCdf(normalPpf(1-alpha/4)/Math.sqrt(f)));
+    const boundary = normalPpf(1-spent/2);
+    return `<tr><td class="num">${(f*100).toFixed(0)}%</td>
+      <td class="num">${spent<0.0001?spent.toExponential(1):spent.toFixed(4)}</td>
+      <td class="num">${boundary.toFixed(2)}</td></tr>`;
+  }).join("");
+}
+["baseline","mde","powerIn"].forEach(id => $(id).addEventListener("input", renderPower));
+renderPower();
+</script>
+</body>
+</html>

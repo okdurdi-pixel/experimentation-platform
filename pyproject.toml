@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "experimentation-platform"
+version = "0.1.0"
+description = "Feature flags and A/B experimentation core: consistent-hash bucketing, layers, from-scratch experiment statistics"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Om Durdi" }]
+keywords = ["python", "stdlib"]
+dependencies = []
+
+[tool.setuptools]
+packages = ["variant"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]
